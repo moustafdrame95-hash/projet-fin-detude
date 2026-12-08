@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Historique – Suivi médical IoT</title>
+{% load static %}
+<link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body>
+<header class="entete">
+  <h1>🏥 Historique des mesures</h1>
+  <nav><a href="{% url 'dashboard' %}">← Tableau de bord</a></nav>
+</header>
+<main class="contenu">
+  {% if patient %}
+  <div class="barre">
+    <form method="get" class="en-ligne">
+      <label>Patient
+        <select name="patient" onchange="this.form.submit()">
+          {% for p in patients %}<option value="{{ p.code }}" {% if p.code == patient.code %}selected{% endif %}>{{ p.nom_complet }}</option>{% endfor %}
+        </select>
+      </label>
+    </form>
+    <a class="bouton" href="{% url 'export_csv' patient.code %}">⬇ Exporter en CSV (Excel)</a>
+  </div>
+
+  <section class="carte large">
+    <h2>Dernières mesures (200 maximum)</h2>
+    <div class="defilement">
+    <table>
+      <thead><tr><th>Date et heure</th><th>Température (°C)</th><th>BPM</th><th>SpO₂ (%)</th></tr></thead>
+      <tbody>
+      {% for m in mesures %}
+        <tr><td>{{ m.horodatage|date:"d/m/Y H:i:s" }}</td>
+            <td>{% if m.temperature is not None %}{{ m.temperature|floatformat:1 }}{% else %}--{% endif %}</td>
+            <td>{{ m.bpm|default_if_none:"--" }}</td>
+            <td>{% if m.spo2 is not None %}{{ m.spo2|floatformat:0 }}{% else %}--{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="4" class="discret">Aucune mesure enregistrée.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  <section class="carte large">
+    <h2>Dernières alertes</h2>
+    <div class="defilement">
+    <table>
+      <thead><tr><th>Date et heure</th><th>Paramètre</th><th>Niveau</th><th>Valeur</th><th>Acquittée</th></tr></thead>
+      <tbody>
+      {% for a in alertes %}
+        <tr><td>{{ a.horodatage|date:"d/m/Y H:i:s" }}</td><td>{{ a.parametre }}</td>
+            <td><span class="pastille {% if a.niveau == 'critique' %}rouge{% else %}orange{% endif %}">{{ a.get_niveau_display }}</span></td>
+            <td>{% if a.valeur is not None %}{{ a.valeur|floatformat:"-1" }}{% else %}--{% endif %}</td><td>{{ a.acquittee|yesno:"oui,non" }}</td></tr>
+      {% empty %}<tr><td colspan="5" class="discret">Aucune alerte.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% else %}
+  <p class="vide">Aucun patient pour le moment : les données apparaîtront dès le premier message MQTT.</p>
+  {% endif %}
+</main>
+</body>
+</html>
